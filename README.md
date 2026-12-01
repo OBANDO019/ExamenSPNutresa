@@ -231,8 +231,5 @@ npm run dev
 
 ## 🧑‍🎓 Datos del estudiante
 
-- **Nombre:**
-- **Link del repositorio:**
-
-**Nombre:Miguel Samudio,Miguel Gomez,Julian Obando**
-- **Link del repositorio:https://github.com/OBANDO019/Entrevistanutresasp.git**
+- **Nombre:** Miguel Samudio, Miguel Gomez, Julian Obando
+- **Link del repositorio:** https://github.com/OBANDO019/ExamenSPNutresa
