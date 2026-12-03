@@ -106,7 +106,7 @@ private UUID id;
 | GET    | `/api/editoriales/{id}`  | Buscar por id        | 200 / 404 |
 | POST   | `/api/editoriales`       | Crear                | 201 |
 | PUT    | `/api/editoriales/{id}`  | Actualizar           | 200 / 404 |
-| DELETE | `/api/editoriales/{id}` | Eliminar             | 204 / 404 / 409 |
+| DELETE | `/api/editoriales/{id}`  | Eliminar             | 204 / 404  |
 | GET    | `/api/comics`            | Listar todos         | 200 |
 | GET    | `/api/comics/{id}`       | Buscar por id        | 200 / 404 |
 | POST   | `/api/comics`            | Crear (con su editorial) | 201 |
@@ -115,7 +115,7 @@ private UUID id;
 
 > `{id}` es un UUID, por ejemplo: `GET /api/editoriales/3f2b8c1e-9a4d-4e6b-8f1a-2c7d9e0b5a11`
 >
-> El UUID anterior es solo un ejemplo: primero crea el registro y usa el `id` devuelto por la API. La base H2 es en memoria y se vacía al reiniciar la aplicación. No se puede eliminar una editorial que todavía tenga cómics asociados (respuesta `409 Conflict`); elimina primero esos cómics.
+
 
 Ejemplo de JSON para crear una editorial:
 
