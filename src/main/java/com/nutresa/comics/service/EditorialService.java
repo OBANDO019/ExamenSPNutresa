@@ -1,7 +1,9 @@
 package com.nutresa.comics.service;
 
 import com.nutresa.comics.model.Editorial;
+import com.nutresa.comics.repository.ComicRepository;
 import com.nutresa.comics.repository.EditorialRepository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,9 +14,11 @@ import java.util.UUID;
 public class EditorialService {
 
     private final EditorialRepository editorialRepository;
+    private final ComicRepository comicRepository;
 
-    public EditorialService(EditorialRepository editorialRepository) {
+    public EditorialService(EditorialRepository editorialRepository, ComicRepository comicRepository) {
         this.editorialRepository = editorialRepository;
+        this.comicRepository = comicRepository;
     }
 
     public List<Editorial> listar() {
@@ -41,11 +45,22 @@ public class EditorialService {
         });
     }
 
-    public boolean eliminar(UUID id) {
+    @Transactional
+    public ResultadoEliminacion eliminar(UUID id) {
         if (!editorialRepository.existsById(id)) {
-            return false;
+            return ResultadoEliminacion.NO_ENCONTRADA;
         }
+        if (comicRepository.existsByEditorial_Id(id)) {
+            return ResultadoEliminacion.TIENE_COMICS;
+        }
+
         editorialRepository.deleteById(id);
-        return true;
+        return ResultadoEliminacion.ELIMINADA;
+    }
+
+    public enum ResultadoEliminacion {
+        ELIMINADA,
+        NO_ENCONTRADA,
+        TIENE_COMICS
     }
 }

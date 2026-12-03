@@ -10,6 +10,11 @@ nav {
   margin-bottom: 20px;
 }
 
+.error {
+  color: #b91c1c;
+  margin: 0 0 16px;
+}
+
 nav button,
 form button,
 td button {

@@ -20,49 +20,81 @@ const comicInicial = {
   editorialId: '',
 }
 
+const solicitar = async (url, opciones) => {
+  const respuesta = await fetch(url, opciones)
+  if (!respuesta.ok) {
+    if (respuesta.status === 409) {
+      throw new Error('No se puede eliminar una editorial que tiene cómics asociados.')
+    }
+    const detalle = await respuesta.text()
+    throw new Error(detalle || `La solicitud falló (HTTP ${respuesta.status}).`)
+  }
+  return respuesta.status === 204 ? null : respuesta.json()
+}
+
 function App() {
   const [seccion, setSeccion] = useState('editoriales')
   const [editoriales, setEditoriales] = useState([])
   const [comics, setComics] = useState([])
+  const [error, setError] = useState('')
   const [editorial, setEditorial] = useState(editorialInicial)
   const [comic, setComic] = useState(comicInicial)
   const [editandoEditorial, setEditandoEditorial] = useState(null)
   const [editandoComic, setEditandoComic] = useState(null)
 
   const cargarEditoriales = async () => {
-    const respuesta = await fetch(`${API}/editoriales`)
-    setEditoriales(await respuesta.json())
+    setEditoriales(await solicitar(`${API}/editoriales`))
   }
 
   const cargarComics = async () => {
-    const respuesta = await fetch(`${API}/comics`)
-    setComics(await respuesta.json())
+    setComics(await solicitar(`${API}/comics`))
   }
 
   useEffect(() => {
-    cargarEditoriales()
-    cargarComics()
+    let cancelado = false
+    const cargarDatosIniciales = async () => {
+      try {
+        const [editorialesCargadas, comicsCargados] = await Promise.all([
+          solicitar(`${API}/editoriales`),
+          solicitar(`${API}/comics`),
+        ])
+        if (!cancelado) {
+          setEditoriales(editorialesCargadas)
+          setComics(comicsCargados)
+        }
+      } catch (error) {
+        if (!cancelado) setError(error.message)
+      }
+    }
+
+    cargarDatosIniciales()
+    return () => {
+      cancelado = true
+    }
   }, [])
 
   const guardarEditorial = async (event) => {
     event.preventDefault()
+    setError('')
     const datos = {
       ...editorial,
       anioFundacion: Number(editorial.anioFundacion),
       activa: Boolean(editorial.activa),
     }
-    const respuesta = await fetch(
-      editandoEditorial ? `${API}/editoriales/${editandoEditorial}` : `${API}/editoriales`,
-      {
-        method: editandoEditorial ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(datos),
-      },
-    )
-    if (respuesta.ok) {
+    try {
+      await solicitar(
+        editandoEditorial ? `${API}/editoriales/${editandoEditorial}` : `${API}/editoriales`,
+        {
+          method: editandoEditorial ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos),
+        },
+      )
       setEditorial(editorialInicial)
       setEditandoEditorial(null)
-      cargarEditoriales()
+      await cargarEditoriales()
+    } catch (error) {
+      setError(error.message)
     }
   }
 
@@ -79,15 +111,18 @@ function App() {
 
   const eliminarEditorial = async (id) => {
     if (!window.confirm('¿Eliminar esta editorial?')) return
-    const respuesta = await fetch(`${API}/editoriales/${id}`, { method: 'DELETE' })
-    if (respuesta.ok) {
-      cargarEditoriales()
-      cargarComics()
+    setError('')
+    try {
+      await solicitar(`${API}/editoriales/${id}`, { method: 'DELETE' })
+      await Promise.all([cargarEditoriales(), cargarComics()])
+    } catch (error) {
+      setError(error.message)
     }
   }
 
   const guardarComic = async (event) => {
     event.preventDefault()
+    setError('')
     const datos = {
       titulo: comic.titulo,
       numeroEdicion: Number(comic.numeroEdicion),
@@ -96,18 +131,20 @@ function App() {
       esPrimeraEdicion: Boolean(comic.esPrimeraEdicion),
       editorial: { id: comic.editorialId },
     }
-    const respuesta = await fetch(
-      editandoComic ? `${API}/comics/${editandoComic}` : `${API}/comics`,
-      {
-        method: editandoComic ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(datos),
-      },
-    )
-    if (respuesta.ok) {
+    try {
+      await solicitar(
+        editandoComic ? `${API}/comics/${editandoComic}` : `${API}/comics`,
+        {
+          method: editandoComic ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos),
+        },
+      )
       setComic(comicInicial)
       setEditandoComic(null)
-      cargarComics()
+      await cargarComics()
+    } catch (error) {
+      setError(error.message)
     }
   }
 
@@ -125,8 +162,13 @@ function App() {
 
   const eliminarComic = async (id) => {
     if (!window.confirm('¿Eliminar este cómic?')) return
-    const respuesta = await fetch(`${API}/comics/${id}`, { method: 'DELETE' })
-    if (respuesta.ok) cargarComics()
+    setError('')
+    try {
+      await solicitar(`${API}/comics/${id}`, { method: 'DELETE' })
+      await cargarComics()
+    } catch (error) {
+      setError(error.message)
+    }
   }
 
   return (
@@ -140,6 +182,7 @@ function App() {
           Cómics
         </button>
       </nav>
+      {error && <p className="error" role="alert">{error}</p>}
 
       {seccion === 'editoriales' ? (
         <section>

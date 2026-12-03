@@ -55,9 +55,10 @@ public class EditorialController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
-        if (!editorialService.eliminar(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.noContent().build();
+        return switch (editorialService.eliminar(id)) {
+            case ELIMINADA -> ResponseEntity.noContent().build();
+            case NO_ENCONTRADA -> ResponseEntity.notFound().build();
+            case TIENE_COMICS -> ResponseEntity.status(HttpStatus.CONFLICT).build();
+        };
     }
 }
